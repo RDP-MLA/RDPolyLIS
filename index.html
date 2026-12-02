@@ -113,7 +113,6 @@ tbody tr:hover td{background:#f9f9f7}
       <div class="nav-item active" onclick="nav('dashboard')" id="nav-dashboard"><i class="ti ti-layout-dashboard"></i>Dashboard</div>
       <div class="nav-item" onclick="nav('patients')" id="nav-patients"><i class="ti ti-user"></i>Patients</div>
       <div class="nav-item" onclick="nav('orders')" id="nav-orders"><i class="ti ti-clipboard-list"></i>Order Entry</div>
-      <div class="nav-item" onclick="nav('accession')" id="nav-accession"><i class="ti ti-barcode"></i>Accessioning</div>
       <div class="nav-item" onclick="nav('receive')" id="nav-receive"><i class="ti ti-inbox"></i>Receive Specimen</div>
       <div class="nav-item" onclick="nav('results')" id="nav-results"><i class="ti ti-microscope"></i>Result Entry</div>
       <div class="nav-item" onclick="nav('verify')" id="nav-verify"><i class="ti ti-circle-check"></i>Verification</div>
@@ -393,14 +392,18 @@ function buildSaveDelta() {
   return delta;
 }
 
-// Patient IDs must be unique across every device sharing a day slot. The
-// old scheme (P + count of patients on this screen) gave two students'
-// first patients the same ID, and the server then treated them as one
-// patient. Sample patients keep their fixed P001-P008 IDs on purpose.
+// Patient IDs are Connect Care-style MRNs: 10 digits, numbers only.
+// They must be unique across every device sharing a day slot (the old
+// P001 scheme gave two students' first patients the same ID, and the
+// server then treated them as one patient), so new MRNs are random rather
+// than counted. With 9 billion possible values a clash between students is
+// vanishingly unlikely, and we also check against patients on screen.
+// The eight sample patients have fixed MRNs (1000482736 etc.) on purpose,
+// so the whole class sees the same numbers for them.
 function newPatientId() {
   let id;
-  do { id = 'P-' + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2,4).toUpperCase(); }
-  while (S.patients.some(p=>p.id===id));
+  do { id = String(1000000000 + Math.floor(Math.random()*9000000000)); }
+  while (S.patients.some(p=>p.id===id) || MOCK_PATIENTS.some(p=>p.id===id));
   return id;
 }
 
@@ -700,14 +703,14 @@ const REJECTION_REASONS = [
 ];
 
 const MOCK_PATIENTS = [
-  {id:'P001',firstName:'Margaret',lastName:'Olson',dob:'1948-03-12',sex:'F',healthNum:'101-234-5678',ward:'4B Medicine',physician:'Dr. R. Patel',phone:'403-555-0101',notes:'Known type 2 DM, hypertension'},
-  {id:'P002',firstName:'James',lastName:'Thibodeau',dob:'1962-07-29',sex:'M',healthNum:'102-345-6789',ward:'ICU',physician:'Dr. S. Wong',phone:'403-555-0102',notes:'Post-op cholecystectomy, day 2'},
-  {id:'P003',firstName:'Aisha',lastName:'Kowalski',dob:'1985-11-05',sex:'F',healthNum:'103-456-7890',ward:'ER',physician:'Dr. L. Okafor',phone:'403-555-0103',notes:'Presenting with chest pain'},
-  {id:'P004',firstName:'Tyler',lastName:'Drummond',dob:'2014-04-18',sex:'M',healthNum:'104-567-8901',ward:'Paediatrics',physician:'Dr. M. Huang',phone:'403-555-0104',notes:'10 yr old - recurrent infections, rule out leukemia'},
-  {id:'P005',firstName:'Gertrude',lastName:'Sinclair',dob:'1939-09-01',sex:'F',healthNum:'105-678-9012',ward:'Oncology',physician:'Dr. B. Larson',phone:'403-555-0105',notes:'Lymphoma, on chemo - monitor CBC weekly'},
-  {id:'P006',firstName:'Michael',lastName:'Reindl',dob:'1975-02-14',sex:'M',healthNum:'106-789-0123',ward:'Outpatient',physician:'Dr. A. Nkosi',phone:'403-555-0106',notes:'Pre-op workup for elective knee replacement'},
-  {id:'P007',firstName:'Priya',lastName:'Sandhu',dob:'1993-06-22',sex:'F',healthNum:'107-890-1234',ward:'Obstetrics',physician:'Dr. C. Bergeron',phone:'403-555-0107',notes:'28 weeks gestation, Rh-negative'},
-  {id:'P008',firstName:'River',lastName:'Fontaine',dob:'2001-09-14',sex:'X',healthNum:'108-901-2345',ward:'ER',physician:'Dr. T. Marsh',phone:'403-555-0108',notes:'24 yr old - fatigue, rule out thyroid disorder'}
+  {id:'1000482736',firstName:'Margaret',lastName:'Olson',dob:'1948-03-12',sex:'F',healthNum:'101-234-5678',ward:'4B Medicine',physician:'Dr. R. Patel',phone:'403-555-0101',notes:'Known type 2 DM, hypertension'},
+  {id:'1000519274',firstName:'James',lastName:'Thibodeau',dob:'1962-07-29',sex:'M',healthNum:'102-345-6789',ward:'ICU',physician:'Dr. S. Wong',phone:'403-555-0102',notes:'Post-op cholecystectomy, day 2'},
+  {id:'1000637518',firstName:'Aisha',lastName:'Kowalski',dob:'1985-11-05',sex:'F',healthNum:'103-456-7890',ward:'ER',physician:'Dr. L. Okafor',phone:'403-555-0103',notes:'Presenting with chest pain'},
+  {id:'1000751942',firstName:'Tyler',lastName:'Drummond',dob:'2014-04-18',sex:'M',healthNum:'104-567-8901',ward:'Paediatrics',physician:'Dr. M. Huang',phone:'403-555-0104',notes:'10 yr old - recurrent infections, rule out leukemia'},
+  {id:'1000826359',firstName:'Gertrude',lastName:'Sinclair',dob:'1939-09-01',sex:'F',healthNum:'105-678-9012',ward:'Oncology',physician:'Dr. B. Larson',phone:'403-555-0105',notes:'Lymphoma, on chemo - monitor CBC weekly'},
+  {id:'1000914683',firstName:'Michael',lastName:'Reindl',dob:'1975-02-14',sex:'M',healthNum:'106-789-0123',ward:'Outpatient',physician:'Dr. A. Nkosi',phone:'403-555-0106',notes:'Pre-op workup for elective knee replacement'},
+  {id:'1001037428',firstName:'Priya',lastName:'Sandhu',dob:'1993-06-22',sex:'F',healthNum:'107-890-1234',ward:'Obstetrics',physician:'Dr. C. Bergeron',phone:'403-555-0107',notes:'28 weeks gestation, Rh-negative'},
+  {id:'1001152867',firstName:'River',lastName:'Fontaine',dob:'2001-09-14',sex:'X',healthNum:'108-901-2345',ward:'ER',physician:'Dr. T. Marsh',phone:'403-555-0108',notes:'24 yr old - fatigue, rule out thyroid disorder'}
 ];
 
 function genAcc(dept) {
@@ -739,8 +742,8 @@ function age(dob) {
   return a;
 }
 function ptName(pt) { return pt ? pt.lastName+', '+pt.firstName : '--'; }
-function statusBadge(s) { return {ordered:'badge-info',accessioned:'badge-warning',received:'badge-purple',resulted:'badge-success',verified:'badge-gray',rejected:'badge-danger'}[s]||'badge-gray'; }
-function statusLabel(s) { return {ordered:'Ordered',accessioned:'Accessioned',received:'Received',resulted:'Resulted',verified:'Verified',rejected:'Rejected'}[s]||s; }
+function statusBadge(s) { return {ordered:'badge-info',accessioned:'badge-info',received:'badge-purple',resulted:'badge-success',verified:'badge-gray',rejected:'badge-danger'}[s]||'badge-gray'; }
+function statusLabel(s) { return {ordered:'Ordered',accessioned:'Ordered',received:'Received',resulted:'Resulted',verified:'Verified',rejected:'Rejected'}[s]||s; }
 
 function getFlag(key,val,sex) {
   const r=REF[key];
@@ -770,7 +773,7 @@ function nav(page) {
 function render() {
   const map = {
     dashboard:renderDashboard, patients:renderPatients, orders:renderOrders,
-    accession:renderAccession, receive:renderReceive, results:renderResults,
+    receive:renderReceive, results:renderResults,
     verify:renderVerify, reports:renderReports, rejected:renderRejected,
     checklist:renderChecklist, batches:renderBatches, pending:renderPending,
     heme:()=>renderSection('H'), coag:()=>renderSection('O'),
@@ -779,7 +782,7 @@ function render() {
   };
   const titles = {
     dashboard:'Dashboard', patients:'Patient Registry', orders:'Order Entry',
-    accession:'Specimen Accessioning', receive:'Receive Specimen', results:'Result Entry',
+    receive:'Receive Specimen', results:'Result Entry',
     verify:'Result Verification', reports:'Lab Reports', rejected:'Rejected Specimens',
     checklist:'Competency Checklist', batches:'Site Batches', pending:'Pending List',
     heme:'Hematology', coag:'Coagulation', chem:'Chemistry', ua:'Urinalysis', transfusion:'Transfusion Medicine',
@@ -787,7 +790,7 @@ function render() {
   };
   const icons = {
     dashboard:'ti-layout-dashboard', patients:'ti-user', orders:'ti-clipboard-list',
-    accession:'ti-barcode', receive:'ti-inbox', results:'ti-microscope', verify:'ti-circle-check',
+    receive:'ti-inbox', results:'ti-microscope', verify:'ti-circle-check',
     reports:'ti-file-analytics', rejected:'ti-ban', checklist:'ti-checkbox', batches:'ti-truck', pending:'ti-hourglass',
     heme:'ti-drop', coag:'ti-activity', chem:'ti-flask', ua:'ti-test-pipe', transfusion:'ti-heart-rate-monitor',
     micro:'ti-virus'
@@ -963,7 +966,7 @@ function renderDashboard() {
     '<div class="stat" style="cursor:pointer" onclick="nav(\'batches\')"><div class="stat-label">Open Site Batches</div><div class="stat-value" style="color:'+(openBatches?'#854f0b':'#111')+'">'+openBatches+'</div></div></div>'+
     '<div class="grid2">'+
     '<div class="card"><div class="card-title"><i class="ti ti-arrow-right"></i>Workflow Pipeline</div>'+
-    wfRow('Ordered',pending,'badge-info')+wfRow('Accessioned',accessioned,'badge-warning')+
+    wfRow('Ordered',pending+accessioned,'badge-info')+
     wfRow('Received',received,'badge-purple')+wfRow('Resulted',resulted,'badge-success')+
     wfRow('Verified',verified,'badge-gray')+(rejected?wfRow('Rejected',rejected,'badge-danger'):'')+
     '</div><div class="card"><div class="card-title"><i class="ti ti-clock"></i>Recent Activity</div>'+recent+'</div></div>'+
@@ -976,7 +979,7 @@ function markCallback(rid) { const r=S.results.find(x=>x.id===rid); if(r) r.call
 let ptSearch='';
 function renderPatients() {
   document.getElementById('topbar-right').innerHTML='<button class="btn" onclick="openSamplePatients()"><i class="ti ti-flask-2"></i>Sample Patients</button> <button class="btn btn-primary" onclick="openAddPatient()"><i class="ti ti-user-plus"></i>Register Patient</button>';
-  const filtered=S.patients.filter(p=>(p.firstName+' '+p.lastName+' '+p.healthNum+' '+p.ward).toLowerCase().includes(ptSearch.toLowerCase()));
+  const filtered=S.patients.filter(p=>(p.firstName+' '+p.lastName+' '+p.id+' '+p.healthNum+' '+p.ward).toLowerCase().includes(ptSearch.toLowerCase()));
   const rows=filtered.length?filtered.map(p=>
     '<tr><td style="font-family:monospace;font-size:10px">'+p.id+'</td>'+
     '<td><strong>'+p.lastName+'</strong>, '+p.firstName+'</td>'+
@@ -990,9 +993,9 @@ function renderPatients() {
   ).join(''):'<tr><td colspan="9"><div class="empty">No patients found</div></td></tr>';
   document.getElementById('content').innerHTML=
     '<div class="card" style="margin-bottom:12px"><div class="field" style="margin:0">'+
-    '<input placeholder="Search name, health number, ward..." value="'+ptSearch+'" oninput="ptSearch=this.value;renderPatients()" style="max-width:340px"></div></div>'+
+    '<input placeholder="Search name, MRN, PHN, ward..." value="'+ptSearch+'" oninput="ptSearch=this.value;renderPatients()" style="max-width:340px"></div></div>'+
     '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr>'+
-    '<th>ID</th><th>Name</th><th>DOB</th><th>Age</th><th>Sex</th><th>Health #</th><th>Ward</th><th>Physician</th><th></th>'+
+    '<th>MRN</th><th>Name</th><th>DOB</th><th>Age</th><th>Sex</th><th>PHN</th><th>Ward</th><th>Physician</th><th></th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 
@@ -1030,7 +1033,8 @@ function openAddPatient() {
     '<div class="grid2"><div class="field"><label>First Name *</label><input id="pf"></div><div class="field"><label>Last Name *</label><input id="pl"></div></div>'+
     '<div class="grid3"><div class="field"><label>Date of Birth *</label><input id="pdob" type="date"></div>'+
     '<div class="field"><label>Sex / Gender *</label><select id="psex">'+sexOpts+'</select></div>'+
-    '<div class="field"><label>Health Care #</label><input id="phn" placeholder="101-234-5678"></div></div>'+
+    '<div class="field"><label>PHN</label><input id="phn" placeholder="101-234-5678"></div></div>'+
+    '<div class="info-box">An MRN (Medical Record Number) is assigned automatically when you click Register.</div>'+
     '<div class="info-box">For X or Prefer not to say, adult unisex reference ranges are applied.</div>'+
     '<div class="grid2"><div class="field"><label>Ward</label><input id="pward"></div><div class="field"><label>Physician</label><input id="pphy" placeholder="Dr. "></div></div>'+
     '<div class="field"><label>Phone</label><input id="pphone"></div>'+
@@ -1080,9 +1084,10 @@ function viewPatient(id) {
   ).join('');
   openModal(ptName(pt)+' -- Chart',
     '<div class="grid2" style="margin-bottom:14px">'+
+    '<div><div class="stat-label">MRN</div><div style="font-family:monospace">'+pt.id+'</div></div>'+
+    '<div><div class="stat-label">PHN</div><div style="font-family:monospace">'+(pt.healthNum||'--')+'</div></div>'+
     '<div><div class="stat-label">DOB</div><div>'+pt.dob+' (Age '+age(pt.dob)+')</div></div>'+
     '<div><div class="stat-label">Sex</div><div>'+sexLabel(pt.sex)+'</div></div>'+
-    '<div><div class="stat-label">Health #</div><div style="font-family:monospace">'+(pt.healthNum||'--')+'</div></div>'+
     '<div><div class="stat-label">Physician</div><div>'+(pt.physician||'--')+'</div></div></div>'+
     (pt.notes?'<div class="info-box">'+pt.notes+'</div>':'')+
     '<div class="card-title"><i class="ti ti-clipboard-list"></i>Lab Orders</div>'+
@@ -1244,23 +1249,124 @@ function togglePanel(k) {
   }
   renderOrders();
 }
+// As in Connect Care, there is no separate accessioning step: each tube
+// gets its accession number the moment the order is submitted. All tests
+// in one tube share that number. The department code comes from the
+// tube's first test.
 function submitOrder() {
   if(!canSubmitOrder()) return;
   const groupTs = Date.now();
+  const orderedAt = nowTime();
+  const groupIds = [];
   orderTubes.forEach(t=>{
     const groupId = 'GRP-'+groupTs+'-'+Math.random().toString(36).slice(2,6);
     const tubeLabel = t.type==='Other (specify)' ? t.customType.trim() : t.type;
+    const acc = genAcc(PANELS[t.panelKeys[0]].dept);
+    groupIds.push(groupId);
     t.panelKeys.forEach(pk=>{
       const panel=PANELS[pk];
       S.orders.push({id:'ORD-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),patientId:orderPtId,
         panel:panel.name,panelKey:pk,dept:panel.dept,tests:panel.tests,tube:tubeLabel,
         priority:document.getElementById('orderPri').value,indication:document.getElementById('orderInd').value,
-        date:document.getElementById('orderDate').value,status:'ordered',ts:Date.now(),accession:null,
-        collectionGroupId:groupId});
+        date:document.getElementById('orderDate').value,status:'ordered',ts:Date.now(),accession:acc,
+        orderedAt:orderedAt,collectionGroupId:groupId});
     });
   });
-  const count=orderPanels.length; orderPanels=[]; orderTubes=[]; orderPtId='';
-  alert(count+' order'+(count>1?'s':'')+' submitted.'); nav('accession');
+  orderPanels=[]; orderTubes=[]; orderPtId='';
+  showOrderConfirmation(groupIds);
+}
+
+// After Submit Order: one row per tube with its accession number, and a
+// button to print specimen labels for all of them.
+function showOrderConfirmation(groupIds) {
+  const tubes = groupIds.map(gid=>S.orders.filter(o=>o.collectionGroupId===gid)).filter(g=>g.length);
+  const pt = tubes.length ? S.patients.find(p=>p.id===tubes[0][0].patientId) : null;
+  const rows = tubes.map(g=>'<tr><td style="font-family:monospace;font-size:12px;font-weight:500">'+g[0].accession+'</td>'+
+    '<td>'+g[0].tube+'</td><td>'+g.map(o=>o.panel).join(' + ')+'</td></tr>').join('');
+  openModal('Order Submitted',
+    '<div class="info-box" style="margin-bottom:12px"><strong>'+ptName(pt)+'</strong>'+(pt?' | MRN '+pt.id:'')+
+    ' | '+tubes.length+' tube'+(tubes.length>1?'s':'')+'. Accession numbers have been assigned.</div>'+
+    '<table><thead><tr><th>Accession #</th><th>Tube</th><th>Tests</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div style="font-size:11px;color:#666;margin-top:10px">Print a label for each tube now, or later from Receive Specimen.</div>',
+    [{label:'Print Labels',cls:'btn',fn:()=>{printSpecimenLabels(groupIds);}},
+     {label:'Go to Receive Specimen',cls:'btn btn-primary',fn:()=>{closeModal();nav('receive');}}]);
+}
+
+// Orders created before accession numbers moved to order entry may still
+// be waiting without one. Give the whole tube a number the first time it
+// is needed (receiving, rejecting, or printing a label).
+function ensureAccession(group) {
+  if(group.every(g=>g.accession)) return;
+  const acc = (group.find(g=>g.accession)||{}).accession || genAcc(group[0].dept);
+  group.forEach(g=>{ g.accession = acc; });
+}
+
+// --- Specimen labels ---
+// Sized for 62 x 29 mm labels (Brother DK-1209 on a QL-series printer).
+// Each label is its own page, so any printer works: a label printer prints
+// one label per tube, an ordinary printer prints one label per sheet.
+// The barcode is Code 128 (set B) of the accession number, the symbology
+// most lab label printers use.
+const C128 = ["11011001100", "11001101100", "11001100110", "10010011000", "10010001100", "10001001100", "10011001000", "10011000100", "10001100100", "11001001000", "11001000100", "11000100100", "10110011100", "10011011100", "10011001110", "10111001100", "10011101100", "10011100110", "11001110010", "11001011100", "11001001110", "11011100100", "11001110100", "11101101110", "11101001100", "11100101100", "11100100110", "11101100100", "11100110100", "11100110010", "11011011000", "11011000110", "11000110110", "10100011000", "10001011000", "10001000110", "10110001000", "10001101000", "10001100010", "11010001000", "11000101000", "11000100010", "10110111000", "10110001110", "10001101110", "10111011000", "10111000110", "10001110110", "11101110110", "11010001110", "11000101110", "11011101000", "11011100010", "11011101110", "11101011000", "11101000110", "11100010110", "11101101000", "11101100010", "11100011010", "11101111010", "11001000010", "11110001010", "10100110000", "10100001100", "10010110000", "10010000110", "10000101100", "10000100110", "10110010000", "10110000100", "10011010000", "10011000010", "10000110100", "10000110010", "11000010010", "11001010000", "11110111010", "11000010100", "10001111010", "10100111100", "10010111100", "10010011110", "10111100100", "10011110100", "10011110010", "11110100100", "11110010100", "11110010010", "11011011110", "11011110110", "11110110110", "10101111000", "10100011110", "10001011110", "10111101000", "10111100010", "11110101000", "11110100010", "10111011110", "10111101110", "11101011110", "11110101110", "11010000100", "11010010000", "11010011100"];
+function code128Svg(text, heightMm) {
+  const vals = [104];
+  for (const ch of text) vals.push(ch.charCodeAt(0) - 32);
+  let sum = 104;
+  for (let i = 1; i < vals.length; i++) sum += vals[i] * i;
+  vals.push(sum % 103);
+  const bits = vals.map(v=>C128[v]).join('') + '1100011101011';
+  let x = 0, rects = '';
+  while (x < bits.length) {
+    if (bits[x] === '1') { let w = 0; while (bits[x + w] === '1') w++; rects += '<rect x="'+x+'" y="0" width="'+w+'" height="1"/>'; x += w; }
+    else x++;
+  }
+  // Each bar module is 0.254 mm: exactly 3 dots on a 300 dpi label printer,
+  // so bar widths print evenly. The label's side margins (2.8 mm, more
+  // than 10 modules) are the barcode's quiet zones.
+  const widthMm = (bits.length * 0.254).toFixed(2);
+  return '<svg class="bc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+bits.length+' 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:'+widthMm+'mm;height:'+heightMm+'mm">'+rects+'</svg>';
+}
+function esc(t) { return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function specimenLabelsHtml(groupIds) {
+  const labels = groupIds.map(gid=>{
+    const g = S.orders.filter(o=>o.collectionGroupId===gid || o.id===gid);
+    if (!g.length) return '';
+    ensureAccession(g);
+    const o = g[0];
+    const pt = S.patients.find(p=>p.id===o.patientId);
+    const name = pt ? (pt.lastName.toUpperCase()+', '+pt.firstName) : '?';
+    const tests = g.map(x=>x.panel).join(', ');
+    return '<div class="lbl">'+
+      '<div class="r1"><span class="nm">'+esc(name)+'</span>'+(o.priority==='STAT'?'<span class="stat">STAT</span>':'')+'</div>'+
+      '<div class="r2">MRN '+esc(pt?pt.id:'?')+' &nbsp; DOB '+esc(pt?pt.dob:'?')+' &nbsp; '+esc(pt?pt.sex:'')+'</div>'+
+      code128Svg(o.accession, 8.5)+
+      '<div class="acc">'+esc(o.accession)+'</div>'+
+      '<div class="r3"><span>'+esc(o.tube)+'</span><span>'+esc(o.date)+'</span></div>'+
+      '<div class="r4">'+esc(tests)+'</div></div>';
+  }).join('');
+  return '<!DOCTYPE html><html><head><title>Specimen Labels</title><style>'+
+    '@page{size:62mm 29mm;margin:0}'+
+    '*{box-sizing:border-box}html,body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#000}'+
+    '.lbl{width:62mm;height:29mm;padding:1.2mm 2.8mm;overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column}'+
+    '.lbl:last-child{page-break-after:auto;break-after:auto}'+
+    '.r1{display:flex;justify-content:space-between;font-size:8.5pt;font-weight:bold;line-height:1.1;white-space:nowrap}'+
+    '.nm{overflow:hidden;text-overflow:ellipsis}.stat{border:1px solid #000;padding:0 1mm;margin-left:1mm;font-size:7pt}'+
+    '.r2{font-size:6.5pt;line-height:1.2;white-space:nowrap}'+
+    '.bc{display:block;margin:0.6mm auto 0}.bc rect{fill:#000}'+
+    '.acc{font-family:"Courier New",monospace;font-size:8pt;font-weight:bold;text-align:center;line-height:1.1}'+
+    '.r3{display:flex;justify-content:space-between;font-size:6.5pt;line-height:1.2;white-space:nowrap}'+
+    '.r4{font-size:6pt;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '@media screen{body{background:#eee;padding:10px}.lbl{background:#fff;margin:0 auto 8px;outline:1px dashed #999}}'+
+    '</style></head><body>'+labels+'</body></html>';
+}
+function printSpecimenLabels(groupIds) {
+  const html = specimenLabelsHtml(groupIds);
+  const w = window.open('', '_blank');
+  if (!w) { alert('Pop-ups are blocked. Allow pop-ups for this site to print labels.'); return; }
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(()=>{ try { w.print(); } catch(e) {} }, 400);
 }
 
 
@@ -1303,105 +1409,47 @@ function groupBatchSpecimens(b) {
   return groups;
 }
 
-function renderAccession() {
-  document.getElementById('topbar-right').innerHTML='';
-  const pending=S.orders.filter(o=>o.status==='ordered');
-  const seen=new Set();
-  const rowsArr=[];
-  pending.forEach(o=>{
-    if(seen.has(o.id)) return;
-    const group=groupSiblingOrders(o,'ordered');
-    group.forEach(g=>seen.add(g.id));
-    const pt=S.patients.find(p=>p.id===o.patientId);
-    const panelLabel=group.map(g=>g.panel).join(' + ');
-    const groupBadge=group.length>1?' <span class="badge badge-purple">'+group.length+' tests, 1 tube</span>':'';
-    rowsArr.push('<tr><td><strong>'+ptName(pt)+'</strong><br><span style="font-size:10px;color:#666">'+(pt?pt.ward:'')+'</span></td>'+
-      '<td>'+panelLabel+groupBadge+'</td>'+
-      '<td><span class="badge '+(o.priority==='STAT'?'badge-danger':o.priority==='Urgent'?'badge-warning':'badge-gray')+'">'+o.priority+'</span></td>'+
-      '<td style="font-size:11px">'+o.tube+'</td><td>'+o.date+'</td><td>'+group.map(g=>g.dept).join('/')+'</td>'+
-      '<td><button class="btn btn-sm btn-primary" onclick="accessionOrder(\''+o.id+'\')"><i class="ti ti-barcode"></i>Accession</button> '+
-      '<button class="btn btn-sm btn-danger" onclick="rejectOrderModal(\''+o.id+'\',\'\')"><i class="ti ti-ban"></i>Reject</button></td></tr>');
-  });
-  const rows=rowsArr.length?rowsArr.join(''):'<tr><td colspan="7"><div class="empty">No orders pending accessioning</div></td></tr>';
-  document.getElementById('content').innerHTML=
-    '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr>'+
-    '<th>Patient</th><th>Panel</th><th>Priority</th><th>Tube</th><th>Date</th><th>Dept</th><th></th>'+
-    '</tr></thead><tbody>'+rows+'</tbody></table></div>';
-}
-
-async function accessionOrder(oid) {
-  const o=S.orders.find(x=>x.id===oid); if(!o) return;
-  const group=groupSiblingOrders(o,'ordered');
-  const ok=await acquireLocks(group.map(g=>g.id)); if(!ok) return;
-  const pt=S.patients.find(p=>p.id===o.patientId);
-  const acc=genAcc(o.dept);
-  const deptNames={H:'Hematology',O:'Coagulation',C:'Chemistry',U:'Urinalysis',T:'Transfusion',M:'Microbiology/POCT'};
-  const panelLabel=group.map(g=>g.panel).join(' + ');
-  const groupNote=group.length>1?'<div class="info-box" style="margin-bottom:12px"><i class="ti ti-test-pipe"></i> '+group.length+' tests collected in the same '+o.tube+' tube -- all will share this one accession number.</div>':'';
-  openModal('Accession Specimen',
-    groupNote+
-    '<div class="grid2" style="margin-bottom:12px">'+
-    '<div><div class="stat-label">Patient</div><div><strong>'+ptName(pt)+'</strong></div></div>'+
-    '<div><div class="stat-label">Panel'+(group.length>1?'s':'')+'</div><div>'+panelLabel+'</div></div>'+
-    '<div><div class="stat-label">Accession #</div><div style="font-family:monospace;font-size:16px;font-weight:500;color:#185fa5">'+acc+'</div></div>'+
-    '<div><div class="stat-label">Dept</div><div>'+group.map(g=>g.dept).join('/')+'</div></div></div>'+
-    '<div class="info-box" style="margin-bottom:12px">Breakdown: '+acc.slice(0,2)+' Year | '+S.site+' -- '+siteName(S.site)+' | '+acc.slice(4,7)+' Day | '+o.dept+' '+(deptNames[o.dept]||o.dept)+' | '+acc.slice(-7,-2)+' Sequential | '+acc.slice(-2)+' Random</div>'+
-    '<div class="grid2"><div class="field"><label>Received at lab (time)</label><input id="accTime" value="'+nowTime()+'"></div>'+
-    '<div class="field"><label>Received by (initials)</label><input id="accBy" placeholder="e.g. JM"></div></div>'+
-    '<div class="field"><label>Initial specimen appearance</label><select id="accApp">'+
-    '<option>Acceptable</option><option>Haemolysed</option><option>Lipaemic</option><option>Icteric</option>'+
-    '<option>Insufficient volume</option><option>Wrong tube</option><option>Unlabelled</option></select></div>'+
-    '<div class="field"><label>Notes</label><input id="accNotes" placeholder="Optional"></div>',
-    [{label:'Cancel',cls:'btn',fn:closeModal},
-     {label:'Reject',cls:'btn btn-danger',fn:()=>{const app=document.getElementById('accApp').value;closeModal();rejectOrderModal(oid,app);}},
-     {label:'Confirm Accession',cls:'btn btn-primary',fn:()=>{
-      const by=document.getElementById('accBy').value;
-      const time=document.getElementById('accTime').value;
-      const notes=document.getElementById('accApp').value+(document.getElementById('accNotes').value?' -- '+document.getElementById('accNotes').value:'');
-      group.forEach(g=>{
-        g.accession=acc; g.status='accessioned';
-        g.accessionedBy=by; g.accessionTime=time; g.specimenNotes=notes;
-      });
-      closeModal(); nav('receive');
-    }}]);
-}
-
 function renderReceive() {
   document.getElementById('topbar-right').innerHTML='';
-  const ready=S.orders.filter(o=>o.status==='accessioned');
+  const ready=S.orders.filter(o=>o.status==='ordered'||o.status==='accessioned');
   const seen=new Set();
   const rowsArr=[];
   ready.forEach(o=>{
     if(seen.has(o.id)) return;
-    const group=groupSiblingOrders(o,'accessioned');
+    const group=groupSiblingOrders(o,o.status);
     group.forEach(g=>seen.add(g.id));
     const pt=S.patients.find(p=>p.id===o.patientId);
     const panelLabel=group.map(g=>g.panel).join(' + ');
     rowsArr.push('<tr>'+
-      '<td style="font-family:monospace;font-size:10px">'+o.accession+'</td>'+
+      '<td style="font-family:monospace;font-size:10px">'+(o.accession||'(assigned when opened)')+'</td>'+
       '<td><strong>'+ptName(pt)+'</strong><br><span style="font-size:10px;color:#666">'+(pt?sexLabel(pt.sex)+', Age '+age(pt.dob):'')+'</span></td>'+
       '<td>'+panelLabel+'</td><td style="font-size:11px">'+o.tube+'</td>'+
-      '<td style="font-size:11px;color:#666">'+(o.accessionTime||'--')+' ('+(o.accessionedBy||'?')+')</td>'+
+      '<td style="font-size:11px;color:#666">'+o.date+(o.orderedAt?' '+o.orderedAt:'')+'</td>'+
       '<td><span class="badge '+(o.priority==='STAT'?'badge-danger':o.priority==='Urgent'?'badge-warning':'badge-gray')+'">'+o.priority+'</span></td>'+
       '<td><button class="btn btn-sm btn-primary" onclick="receiveSpecimen(\''+o.id+'\')"><i class="ti ti-inbox"></i>Receive</button> '+
+      '<button class="btn btn-sm" onclick="printSpecimenLabels([\''+(o.collectionGroupId||o.id)+'\'])"><i class="ti ti-printer"></i>Label</button> '+
       '<button class="btn btn-sm btn-danger" onclick="rejectOrderModal(\''+o.id+'\',\'\')"><i class="ti ti-ban"></i>Reject</button></td></tr>');
   });
-  const rows=rowsArr.length?rowsArr.join(''):'<tr><td colspan="7"><div class="empty">No accessioned specimens awaiting receipt</div></td></tr>';
+  const rows=rowsArr.length?rowsArr.join(''):'<tr><td colspan="7"><div class="empty">No specimens awaiting receipt</div></td></tr>';
   document.getElementById('content').innerHTML=
-    '<div class="info-box" style="margin-bottom:14px"><i class="ti ti-info-circle"></i> Enter original collection time, date, and collector ID before specimens proceed to result entry.</div>'+
+    '<div class="info-box" style="margin-bottom:14px"><i class="ti ti-info-circle"></i> Record the receive time, your initials, and the collection details from the tube label before specimens proceed to result entry.</div>'+
     '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr>'+
-    '<th>Accession #</th><th>Patient</th><th>Panel</th><th>Tube</th><th>Accessioned</th><th>Priority</th><th></th>'+
+    '<th>Accession #</th><th>Patient</th><th>Panel</th><th>Tube</th><th>Ordered</th><th>Priority</th><th></th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 
 async function receiveSpecimen(oid) {
   const o=S.orders.find(x=>x.id===oid); if(!o) return;
-  const group=groupSiblingOrders(o,'accessioned');
+  const group=groupSiblingOrders(o,o.status);
   const ok=await acquireLocks(group.map(g=>g.id)); if(!ok) return;
+  ensureAccession(group);
   const pt=S.patients.find(p=>p.id===o.patientId);
   const panelLabel=group.map(g=>g.panel).join(' + ');
   openModal('Receive Specimen -- '+o.accession,
-    '<div class="info-box" style="margin-bottom:14px"><strong>'+ptName(pt)+'</strong> | '+panelLabel+' | '+o.tube+'</div>'+
+    '<div class="info-box" style="margin-bottom:14px"><strong>'+ptName(pt)+'</strong>'+(pt?' | MRN '+pt.id:'')+' | '+panelLabel+' | '+o.tube+'</div>'+
+    '<div style="font-weight:500;font-size:12px;margin-bottom:10px">Receipt in the lab</div>'+
+    '<div class="grid2"><div class="field"><label>Receive Time * (24hr)</label><input id="rcvTime" value="'+nowTime()+'" maxlength="4" inputmode="numeric"></div>'+
+    '<div class="field"><label>Received by (initials) *</label><input id="rcvBy" placeholder="e.g. JM"></div></div>'+
     '<div style="font-weight:500;font-size:12px;margin-bottom:10px">Collection information (as labelled on tube)</div>'+
     '<div class="grid2"><div class="field"><label>Collection Date *</label><input id="colDate" type="date" value="'+o.date+'"></div>'+
     '<div class="field"><label>Collection Time * (24hr, e.g. 1346)</label><input id="colTime" placeholder="1346" maxlength="4" inputmode="numeric"></div></div>'+
@@ -1421,14 +1469,18 @@ async function receiveSpecimen(oid) {
       const colId=document.getElementById('colId').value.trim();
       if(!colDate||!colTime||!colId){alert('Collection date, time, and collector ID are required.');return;}
       if(!/^\d{4}$/.test(colTime)){alert('Collection time must be 4 digits, 24-hour format (e.g. 1346).');return;}
+      const rcvTime=document.getElementById('rcvTime').value.trim();
+      const rcvBy=document.getElementById('rcvBy').value.trim();
+      if(!/^\d{4}$/.test(rcvTime)){alert('Receive time must be 4 digits, 24-hour format (e.g. 1405).');return;}
+      if(!rcvBy){alert('Received by (initials) is required.');return;}
       const colName=document.getElementById('colName').value.trim();
       const colCond=document.getElementById('colCond').value;
       const colNotes=document.getElementById('colNotes').value.trim();
-      const recvAt=nowTime();
+      const recvAt=rcvTime;
       group.forEach(g=>{
         g.collectionDate=colDate; g.collectionTime=colTime; g.collectorId=colId;
         g.collectorName=colName; g.receiptCondition=colCond; g.receiptNotes=colNotes;
-        g.receivedAt=recvAt; g.status='received';
+        g.receivedAt=recvAt; g.receivedBy=rcvBy; g.status='received';
       });
       closeModal(); nav('results');
     }}]);
@@ -1437,6 +1489,7 @@ async function receiveSpecimen(oid) {
 async function rejectOrderModal(oid, prefillCond) {
   const o=S.orders.find(x=>x.id===oid); if(!o) return;
   const ok=await acquireLocks([oid]); if(!ok) return;
+  ensureAccession(groupSiblingOrders(o,o.status));
   const pt=S.patients.find(p=>p.id===o.patientId);
   const reasonOpts=REJECTION_REASONS.map(r=>'<option value="'+r.id+'">'+r.label+'</option>').join('');
   openModal('Reject Specimen -- '+(o.accession||o.panel),
@@ -2246,7 +2299,7 @@ function showReport(oid) {
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">'+
     '<div>Patient: <strong>'+ptName(pt)+'</strong></div><div>Accession #: <strong>'+acc+'</strong></div>'+
     '<div>DOB: '+(pt?pt.dob:'?')+' | Sex: '+sexLabel(sex)+' | Age: '+(pt?age(pt.dob):'?')+'</div><div>Order date: '+o.date+'</div>'+
-    '<div>Health #: '+(pt?pt.healthNum||'--':'?')+'</div><div>Verified: '+(o.verifiedAt||'--')+'</div>'+
+    '<div>MRN: '+(pt?pt.id:'?')+' | PHN: '+(pt?pt.healthNum||'--':'?')+'</div><div>Verified: '+(o.verifiedAt||'--')+'</div>'+
     '<div>Physician: '+(pt?pt.physician||'--':'?')+'</div><div>Ward: '+(pt?pt.ward||'--':'?')+'</div>'+
     '<div>Collector ID: '+(o.collectorId||'--')+(o.collectorName?' ('+o.collectorName+')':'')+'</div>'+
     '<div>Collection: '+(o.collectionDate||'?')+' '+(o.collectionTime||'')+'</div>'+
@@ -2304,7 +2357,8 @@ function printableReport(oid) {
     '<table class="demo-table">'+
     '<tr><th>Patient</th><td>'+ptName(pt)+'</td><th>Accession #</th><td>'+acc+'</td></tr>'+
     '<tr><th>DOB</th><td>'+(pt?pt.dob:'?')+'</td><th>Sex</th><td>'+sexLabel(sex)+'</td></tr>'+
-    '<tr><th>Age</th><td>'+(pt?age(pt.dob):'?')+'</td><th>Health #</th><td>'+(pt?pt.healthNum||'--':'?')+'</td></tr>'+
+    '<tr><th>Age</th><td>'+(pt?age(pt.dob):'?')+'</td><th>MRN</th><td>'+(pt?pt.id:'?')+'</td></tr>'+
+    '<tr><th>PHN</th><td colspan="3">'+(pt?pt.healthNum||'--':'?')+'</td></tr>'+
     '<tr><th>Physician</th><td>'+(pt?pt.physician||'--':'?')+'</td><th>Ward</th><td>'+(pt?pt.ward||'--':'?')+'</td></tr>'+
     '<tr><th>Collector ID</th><td>'+(o.collectorId||'--')+'</td><th>Collection</th><td>'+(o.collectionDate||'?')+' '+(o.collectionTime||'')+'</td></tr>'+
     '<tr><th>Order date</th><td>'+o.date+'</td><th>Verified</th><td>'+(o.verifiedAt||'--')+'</td></tr>'+
@@ -2345,8 +2399,7 @@ function renderSection(dept) {
   const rows=orders.length?orders.map(o=>{
     const pt=S.patients.find(p=>p.id===o.patientId);
     const action=
-      o.status==='ordered'?'<button class="btn btn-sm btn-primary" onclick="accessionOrder(\''+o.id+'\')"><i class="ti ti-barcode"></i>Accession</button>':
-      o.status==='accessioned'?'<button class="btn btn-sm btn-primary" onclick="receiveSpecimen(\''+o.id+'\')"><i class="ti ti-inbox"></i>Receive</button>':
+      (o.status==='ordered'||o.status==='accessioned')?'<button class="btn btn-sm btn-primary" onclick="receiveSpecimen(\''+o.id+'\')"><i class="ti ti-inbox"></i>Receive</button>':
       o.status==='received'?'<button class="btn btn-sm btn-primary" onclick="enterResults(\''+o.id+'\')"><i class="ti ti-edit"></i>Results</button>':
       o.status==='resulted'?'<button class="btn btn-sm btn-success" onclick="reviewResults(\''+o.id+'\')"><i class="ti ti-eye"></i>Verify</button>':
       o.status==='verified'?'<button class="btn btn-sm" onclick="showReport(\''+o.id+'\')"><i class="ti ti-file-analytics"></i>Report</button>':
@@ -2372,7 +2425,7 @@ function renderSection(dept) {
 
 const CHECKLIST_ITEMS = {
   'Pre-Collection': [
-    'Verified patient identity using two identifiers (name + DOB / health card)',
+    'Verified patient identity using two identifiers (name + DOB / PHN)',
     'Confirmed requisition matches patient wristband / chart',
     'Checked for patient preparation requirements (fasting, timed collection, etc.)',
     'Reviewed contraindications (allergy, anticoagulation, AV fistula, mastectomy side)',
