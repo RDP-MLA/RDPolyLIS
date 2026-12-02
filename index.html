@@ -407,10 +407,12 @@ function newPatientId() {
   return id;
 }
 
+// Returns true if the save reached the server, false otherwise.
 async function saveToServer() {
-  if (syncBusy) return;
+  if (syncBusy) return false;
+  if (S._sandbox) { alert('Sandbox Mode: nothing is saved.'); return false; }
   const day = document.getElementById('syncDay').value;
-  if (!day) { alert('Please select a day (Mon-Fri) before saving.'); return; }
+  if (!day) { alert('Please select a day (Mon-Fri) before saving.'); return false; }
   syncBusy = true;
   setSyncStatus('Saving...');
   try {
@@ -450,9 +452,11 @@ async function saveToServer() {
     const modalEl = document.getElementById('modal');
     const modalOpen = !!(modalEl && modalEl.style.display === 'flex');
     if (S.currentPage && !modalOpen) render();
+    return true;
   } catch (err) {
     setSyncStatus('Save failed - try again');
     alert('Saving failed. Please check your internet connection and try again.\n\n(' + err.message + ')');
+    return false;
   } finally {
     syncBusy = false;
   }
@@ -1276,8 +1280,9 @@ function submitOrder() {
   showOrderConfirmation(groupIds);
 }
 
-// After Submit Order: one row per tube with its accession number, and a
-// button to print specimen labels for all of them.
+// After Submit Order: one row per tube with its accession number, with
+// Print Labels and Save. There is deliberately no shortcut to Receive
+// Specimen here -- the specimens still have to be collected first.
 function showOrderConfirmation(groupIds) {
   const tubes = groupIds.map(gid=>S.orders.filter(o=>o.collectionGroupId===gid)).filter(g=>g.length);
   const pt = tubes.length ? S.patients.find(p=>p.id===tubes[0][0].patientId) : null;
@@ -1287,9 +1292,11 @@ function showOrderConfirmation(groupIds) {
     '<div class="info-box" style="margin-bottom:12px"><strong>'+ptName(pt)+'</strong>'+(pt?' | MRN '+pt.id:'')+
     ' | '+tubes.length+' tube'+(tubes.length>1?'s':'')+'. Accession numbers have been assigned.</div>'+
     '<table><thead><tr><th>Accession #</th><th>Tube</th><th>Tests</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div style="font-size:11px;color:#666;margin-top:10px">Print a label for each tube now, or later from Receive Specimen.</div>',
+    '<div style="font-size:11px;color:#666;margin-top:10px">Print a label for each tube, then click Save. Labels can be reprinted later from Receive Specimen.</div>',
     [{label:'Print Labels',cls:'btn',fn:()=>{printSpecimenLabels(groupIds);}},
-     {label:'Go to Receive Specimen',cls:'btn btn-primary',fn:()=>{closeModal();nav('receive');}}]);
+     S._sandbox
+       ? {label:'Close',cls:'btn btn-primary',fn:()=>{closeModal();render();}}
+       : {label:'Save',cls:'btn btn-primary',fn:async()=>{ if(await saveToServer()){ closeModal(); render(); } }}]);
 }
 
 // Orders created before accession numbers moved to order entry may still
