@@ -1292,7 +1292,8 @@ function showOrderConfirmation(groupIds) {
     '<div class="info-box" style="margin-bottom:12px"><strong>'+ptName(pt)+'</strong>'+(pt?' | MRN '+pt.id:'')+
     ' | '+tubes.length+' tube'+(tubes.length>1?'s':'')+'. Accession numbers have been assigned.</div>'+
     '<table><thead><tr><th>Accession #</th><th>Tube</th><th>Tests</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div style="font-size:11px;color:#666;margin-top:10px">Print a label for each tube, then click Save. Labels can be reprinted later from Receive Specimen.</div>',
+    '<div style="font-size:11px;color:#666;margin-top:10px">Print a label for each tube, then click Save. Labels can be reprinted later from Receive Specimen.</div>'+
+    '<div style="margin-top:8px">'+labelSizeSelect()+'</div>',
     [{label:'Print Labels',cls:'btn',fn:()=>{printSpecimenLabels(groupIds);}},
      S._sandbox
        ? {label:'Close',cls:'btn btn-primary',fn:()=>{closeModal();render();}}
@@ -1309,32 +1310,71 @@ function ensureAccession(group) {
 }
 
 // --- Specimen labels ---
-// Sized for 62 x 29 mm labels (Brother DK-1209 on a QL-series printer).
+// Sized for the label stock chosen in Label size (see LABEL_SIZES):
+// 62 x 29 mm Brother DK-1209 or 57 x 32 mm DYMO 11354.
 // Each label is its own page, so any printer works: a label printer prints
 // one label per tube, an ordinary printer prints one label per sheet.
 // The barcode is Code 128 (set B) of the accession number, the symbology
 // most lab label printers use.
 const C128 = ["11011001100", "11001101100", "11001100110", "10010011000", "10010001100", "10001001100", "10011001000", "10011000100", "10001100100", "11001001000", "11001000100", "11000100100", "10110011100", "10011011100", "10011001110", "10111001100", "10011101100", "10011100110", "11001110010", "11001011100", "11001001110", "11011100100", "11001110100", "11101101110", "11101001100", "11100101100", "11100100110", "11101100100", "11100110100", "11100110010", "11011011000", "11011000110", "11000110110", "10100011000", "10001011000", "10001000110", "10110001000", "10001101000", "10001100010", "11010001000", "11000101000", "11000100010", "10110111000", "10110001110", "10001101110", "10111011000", "10111000110", "10001110110", "11101110110", "11010001110", "11000101110", "11011101000", "11011100010", "11011101110", "11101011000", "11101000110", "11100010110", "11101101000", "11101100010", "11100011010", "11101111010", "11001000010", "11110001010", "10100110000", "10100001100", "10010110000", "10010000110", "10000101100", "10000100110", "10110010000", "10110000100", "10011010000", "10011000010", "10000110100", "10000110010", "11000010010", "11001010000", "11110111010", "11000010100", "10001111010", "10100111100", "10010111100", "10010011110", "10111100100", "10011110100", "10011110010", "11110100100", "11110010100", "11110010010", "11011011110", "11011110110", "11110110110", "10101111000", "10100011110", "10001011110", "10111101000", "10111100010", "11110101000", "11110100010", "10111011110", "10111101110", "11101011110", "11110101110", "11010000100", "11010010000", "11010011100"];
-function code128Svg(text, heightMm) {
-  const vals = [104];
-  for (const ch of text) vals.push(ch.charCodeAt(0) - 32);
-  let sum = 104;
+// Code 128 values for a string: letters and dashes in set B, and the
+// trailing run of digits (an even number of them) in set C, which packs two
+// digits per symbol. For an accession number this makes the barcode about
+// 15% shorter, so it fits a 57 mm DYMO label at the same bar thickness.
+function code128Values(text) {
+  const run = (text.match(/\d+$/) || [''])[0].length;
+  const cLen = run >= 4 ? run - (run % 2) : 0;
+  const bPart = text.slice(0, text.length - cLen), cPart = text.slice(text.length - cLen);
+  const vals = bPart ? [104] : [105];                       // Start B / Start C
+  for (const ch of bPart) vals.push(ch.charCodeAt(0) - 32);
+  if (bPart && cPart) vals.push(99);                        // switch to set C
+  for (let i = 0; i < cPart.length; i += 2) vals.push(parseInt(cPart.substr(i, 2), 10));
+  let sum = vals[0];
   for (let i = 1; i < vals.length; i++) sum += vals[i] * i;
-  vals.push(sum % 103);
+  vals.push(sum % 103);                                     // check symbol
+  return vals;
+}
+function code128Svg(text, heightMm) {
+  const vals = code128Values(text);
   const bits = vals.map(v=>C128[v]).join('') + '1100011101011';
   let x = 0, rects = '';
   while (x < bits.length) {
     if (bits[x] === '1') { let w = 0; while (bits[x + w] === '1') w++; rects += '<rect x="'+x+'" y="0" width="'+w+'" height="1"/>'; x += w; }
     else x++;
   }
-  // Each bar module is 0.254 mm: exactly 3 dots on a 300 dpi label printer,
-  // so bar widths print evenly. The label's side margins (2.8 mm, more
-  // than 10 modules) are the barcode's quiet zones.
+  // Each bar module is 0.254 mm: exactly 3 dots on a 300 dpi label printer
+  // (Brother QL-820 and DYMO LabelWriter 450 are both 300 dpi), so bar
+  // widths print evenly. The barcode is centred, leaving well over 10
+  // modules of blank space each side as the quiet zone.
   const widthMm = (bits.length * 0.254).toFixed(2);
   return '<svg class="bc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+bits.length+' 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:'+widthMm+'mm;height:'+heightMm+'mm">'+rects+'</svg>';
 }
+// Label sizes. Each computer/iPad remembers its own choice, since one lab
+// station may have a Brother and another a DYMO.
+const LABEL_SIZES = {
+  brother: { w:62, h:29, bc:7.5, name:'62 \u00d7 29 mm (Brother DK-1209)' },
+  dymo:    { w:57, h:32, bc:9,   name:'57 \u00d7 32 mm (DYMO 11354)' }
+};
+function getLabelSize() {
+  let k = 'brother';
+  try { k = localStorage.getItem('rdpolylis_label_size') || 'brother'; } catch(e) {}
+  return LABEL_SIZES[k] ? k : 'brother';
+}
+function setLabelSize(k) {
+  if (!LABEL_SIZES[k]) return;
+  try { localStorage.setItem('rdpolylis_label_size', k); } catch(e) {}
+  window._labelSizeFallback = k;
+}
+function labelSizeSelect() {
+  const cur = window._labelSizeFallback || getLabelSize();
+  return '<label style="font-size:11px;color:#666;display:inline-flex;align-items:center;gap:6px">Label size '+
+    '<select id="labelSizeSel" onchange="setLabelSize(this.value)" style="font-size:11px;padding:2px 4px">'+
+    Object.keys(LABEL_SIZES).map(k=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+LABEL_SIZES[k].name+'</option>').join('')+
+    '</select></label>';
+}
 function esc(t) { return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function specimenLabelsHtml(groupIds) {
+function specimenLabelsHtml(groupIds, sizeKey) {
+  const L = LABEL_SIZES[sizeKey || window._labelSizeFallback || getLabelSize()];
   const labels = groupIds.map(gid=>{
     const g = S.orders.filter(o=>o.collectionGroupId===gid || o.id===gid);
     if (!g.length) return '';
@@ -1345,22 +1385,23 @@ function specimenLabelsHtml(groupIds) {
     const tests = g.map(x=>x.panel).join(', ');
     return '<div class="lbl">'+
       '<div class="r1"><span class="nm">'+esc(name)+'</span>'+(o.priority==='STAT'?'<span class="stat">STAT</span>':'')+'</div>'+
-      '<div class="r2">MRN '+esc(pt?pt.id:'?')+' &nbsp; DOB '+esc(pt?pt.dob:'?')+' &nbsp; '+esc(pt?pt.sex:'')+'</div>'+
-      code128Svg(o.accession, 8.5)+
+      '<div class="r2"><span>MRN '+esc(pt?pt.id:'?')+'</span><span>PHN '+esc(pt&&pt.healthNum?pt.healthNum:'--')+'</span></div>'+
+      '<div class="r2"><span>DOB '+esc(pt?pt.dob:'?')+'</span><span>Sex '+esc(pt?pt.sex:'')+'</span></div>'+
+      code128Svg(o.accession, L.bc)+
       '<div class="acc">'+esc(o.accession)+'</div>'+
       '<div class="r3"><span>'+esc(o.tube)+'</span><span>'+esc(o.date)+'</span></div>'+
       '<div class="r4">'+esc(tests)+'</div></div>';
   }).join('');
   return '<!DOCTYPE html><html><head><title>Specimen Labels</title><style>'+
-    '@page{size:62mm 29mm;margin:0}'+
+    '@page{size:'+L.w+'mm '+L.h+'mm;margin:0}'+
     '*{box-sizing:border-box}html,body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#000}'+
-    '.lbl{width:62mm;height:29mm;padding:1.2mm 2.8mm;overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column}'+
+    '.lbl{width:'+L.w+'mm;height:'+L.h+'mm;padding:1.2mm 2.5mm;overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column}'+
     '.lbl:last-child{page-break-after:auto;break-after:auto}'+
-    '.r1{display:flex;justify-content:space-between;font-size:8.5pt;font-weight:bold;line-height:1.1;white-space:nowrap}'+
+    '.r1{display:flex;justify-content:space-between;font-size:7.5pt;font-weight:bold;line-height:1.1;white-space:nowrap}'+
     '.nm{overflow:hidden;text-overflow:ellipsis}.stat{border:1px solid #000;padding:0 1mm;margin-left:1mm;font-size:7pt}'+
-    '.r2{font-size:6.5pt;line-height:1.2;white-space:nowrap}'+
+    '.r2{display:flex;justify-content:space-between;font-size:6.5pt;line-height:1.2;white-space:nowrap}'+
     '.bc{display:block;margin:0.6mm auto 0}.bc rect{fill:#000}'+
-    '.acc{font-family:"Courier New",monospace;font-size:8pt;font-weight:bold;text-align:center;line-height:1.1}'+
+    '.acc{font-family:"Courier New",monospace;font-size:8pt;font-weight:bold;text-align:center;line-height:1.1;margin-top:0.6mm}'+
     '.r3{display:flex;justify-content:space-between;font-size:6.5pt;line-height:1.2;white-space:nowrap}'+
     '.r4{font-size:6pt;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
     '@media screen{body{background:#eee;padding:10px}.lbl{background:#fff;margin:0 auto 8px;outline:1px dashed #999}}'+
@@ -1440,6 +1481,7 @@ function renderReceive() {
   const rows=rowsArr.length?rowsArr.join(''):'<tr><td colspan="7"><div class="empty">No specimens awaiting receipt</div></td></tr>';
   document.getElementById('content').innerHTML=
     '<div class="info-box" style="margin-bottom:14px"><i class="ti ti-info-circle"></i> Record the receive time, your initials, and the collection details from the tube label before specimens proceed to result entry.</div>'+
+    '<div style="margin:-6px 0 12px;text-align:right">'+labelSizeSelect()+'</div>'+
     '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr>'+
     '<th>Accession #</th><th>Patient</th><th>Panel</th><th>Tube</th><th>Ordered</th><th>Priority</th><th></th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table></div>';
