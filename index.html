@@ -129,6 +129,7 @@ tbody tr:hover td{background:#f9f9f7}
     </div>
     <div class="nav-group">
       <div class="nav-label">Tools</div>
+      <div class="nav-item" onclick="nav('labels')" id="nav-labels"><i class="ti ti-printer"></i>Specimen Labels</div>
       <div class="nav-item" onclick="nav('pending')" id="nav-pending"><i class="ti ti-hourglass"></i>Pending List<span id="pendingNavBadge"></span></div>
       <div class="nav-item" onclick="nav('rejected')" id="nav-rejected"><i class="ti ti-ban"></i>Rejected Specimens</div>
       <div class="nav-item" onclick="nav('batches')" id="nav-batches"><i class="ti ti-truck"></i>Site Batches<span id="batchNavBadge"></span></div>
@@ -400,6 +401,13 @@ function buildSaveDelta() {
 // vanishingly unlikely, and we also check against patients on screen.
 // The eight sample patients have fixed MRNs (1000482736 etc.) on purpose,
 // so the whole class sees the same numbers for them.
+// Alberta PHN: 9 digits shown as XXXXX-XXXX. Adds the dash as the student
+// types and drops anything that isn't a digit.
+function formatPhnInput(el) {
+  const d = el.value.replace(/\D/g, '').slice(0, 9);
+  el.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+}
+
 function newPatientId() {
   let id;
   do { id = String(1000000000 + Math.floor(Math.random()*9000000000)); }
@@ -707,14 +715,14 @@ const REJECTION_REASONS = [
 ];
 
 const MOCK_PATIENTS = [
-  {id:'1000482736',firstName:'Margaret',lastName:'Olson',dob:'1948-03-12',sex:'F',healthNum:'101-234-5678',ward:'4B Medicine',physician:'Dr. R. Patel',phone:'403-555-0101',notes:'Known type 2 DM, hypertension'},
-  {id:'1000519274',firstName:'James',lastName:'Thibodeau',dob:'1962-07-29',sex:'M',healthNum:'102-345-6789',ward:'ICU',physician:'Dr. S. Wong',phone:'403-555-0102',notes:'Post-op cholecystectomy, day 2'},
-  {id:'1000637518',firstName:'Aisha',lastName:'Kowalski',dob:'1985-11-05',sex:'F',healthNum:'103-456-7890',ward:'ER',physician:'Dr. L. Okafor',phone:'403-555-0103',notes:'Presenting with chest pain'},
-  {id:'1000751942',firstName:'Tyler',lastName:'Drummond',dob:'2014-04-18',sex:'M',healthNum:'104-567-8901',ward:'Paediatrics',physician:'Dr. M. Huang',phone:'403-555-0104',notes:'10 yr old - recurrent infections, rule out leukemia'},
-  {id:'1000826359',firstName:'Gertrude',lastName:'Sinclair',dob:'1939-09-01',sex:'F',healthNum:'105-678-9012',ward:'Oncology',physician:'Dr. B. Larson',phone:'403-555-0105',notes:'Lymphoma, on chemo - monitor CBC weekly'},
-  {id:'1000914683',firstName:'Michael',lastName:'Reindl',dob:'1975-02-14',sex:'M',healthNum:'106-789-0123',ward:'Outpatient',physician:'Dr. A. Nkosi',phone:'403-555-0106',notes:'Pre-op workup for elective knee replacement'},
-  {id:'1001037428',firstName:'Priya',lastName:'Sandhu',dob:'1993-06-22',sex:'F',healthNum:'107-890-1234',ward:'Obstetrics',physician:'Dr. C. Bergeron',phone:'403-555-0107',notes:'28 weeks gestation, Rh-negative'},
-  {id:'1001152867',firstName:'River',lastName:'Fontaine',dob:'2001-09-14',sex:'X',healthNum:'108-901-2345',ward:'ER',physician:'Dr. T. Marsh',phone:'403-555-0108',notes:'24 yr old - fatigue, rule out thyroid disorder'}
+  {id:'1000482736',firstName:'Margaret',lastName:'Olson',dob:'1948-03-12',sex:'F',healthNum:'21473-8806',ward:'4B Medicine',physician:'Dr. R. Patel',phone:'403-555-0101',notes:'Known type 2 DM, hypertension'},
+  {id:'1000519274',firstName:'James',lastName:'Thibodeau',dob:'1962-07-29',sex:'M',healthNum:'35918-2047',ward:'ICU',physician:'Dr. S. Wong',phone:'403-555-0102',notes:'Post-op cholecystectomy, day 2'},
+  {id:'1000637518',firstName:'Aisha',lastName:'Kowalski',dob:'1985-11-05',sex:'F',healthNum:'40265-9173',ward:'ER',physician:'Dr. L. Okafor',phone:'403-555-0103',notes:'Presenting with chest pain'},
+  {id:'1000751942',firstName:'Tyler',lastName:'Drummond',dob:'2014-04-18',sex:'M',healthNum:'58302-6614',ward:'Paediatrics',physician:'Dr. M. Huang',phone:'403-555-0104',notes:'10 yr old - recurrent infections, rule out leukemia'},
+  {id:'1000826359',firstName:'Gertrude',lastName:'Sinclair',dob:'1939-09-01',sex:'F',healthNum:'62749-0358',ward:'Oncology',physician:'Dr. B. Larson',phone:'403-555-0105',notes:'Lymphoma, on chemo - monitor CBC weekly'},
+  {id:'1000914683',firstName:'Michael',lastName:'Reindl',dob:'1975-02-14',sex:'M',healthNum:'71086-4429',ward:'Outpatient',physician:'Dr. A. Nkosi',phone:'403-555-0106',notes:'Pre-op workup for elective knee replacement'},
+  {id:'1001037428',firstName:'Priya',lastName:'Sandhu',dob:'1993-06-22',sex:'F',healthNum:'84530-1762',ward:'Obstetrics',physician:'Dr. C. Bergeron',phone:'403-555-0107',notes:'28 weeks gestation, Rh-negative'},
+  {id:'1001152867',firstName:'River',lastName:'Fontaine',dob:'2001-09-14',sex:'X',healthNum:'93617-5085',ward:'ER',physician:'Dr. T. Marsh',phone:'403-555-0108',notes:'24 yr old - fatigue, rule out thyroid disorder'}
 ];
 
 function genAcc(dept) {
@@ -779,7 +787,7 @@ function render() {
     dashboard:renderDashboard, patients:renderPatients, orders:renderOrders,
     receive:renderReceive, results:renderResults,
     verify:renderVerify, reports:renderReports, rejected:renderRejected,
-    checklist:renderChecklist, batches:renderBatches, pending:renderPending,
+    checklist:renderChecklist, batches:renderBatches, pending:renderPending, labels:renderLabels,
     heme:()=>renderSection('H'), coag:()=>renderSection('O'),
     chem:()=>renderSection('C'), ua:()=>renderSection('U'), transfusion:()=>renderSection('T'),
     micro:()=>renderSection('M')
@@ -788,14 +796,14 @@ function render() {
     dashboard:'Dashboard', patients:'Patient Registry', orders:'Order Entry',
     receive:'Receive Specimen', results:'Result Entry',
     verify:'Result Verification', reports:'Lab Reports', rejected:'Rejected Specimens',
-    checklist:'Competency Checklist', batches:'Site Batches', pending:'Pending List',
+    checklist:'Competency Checklist', batches:'Site Batches', pending:'Pending List', labels:'Specimen Labels',
     heme:'Hematology', coag:'Coagulation', chem:'Chemistry', ua:'Urinalysis', transfusion:'Transfusion Medicine',
     micro:'Microbiology / POCT'
   };
   const icons = {
     dashboard:'ti-layout-dashboard', patients:'ti-user', orders:'ti-clipboard-list',
     receive:'ti-inbox', results:'ti-microscope', verify:'ti-circle-check',
-    reports:'ti-file-analytics', rejected:'ti-ban', checklist:'ti-checkbox', batches:'ti-truck', pending:'ti-hourglass',
+    reports:'ti-file-analytics', rejected:'ti-ban', checklist:'ti-checkbox', batches:'ti-truck', pending:'ti-hourglass', labels:'ti-printer',
     heme:'ti-drop', coag:'ti-activity', chem:'ti-flask', ua:'ti-test-pipe', transfusion:'ti-heart-rate-monitor',
     micro:'ti-virus'
   };
@@ -857,6 +865,86 @@ function renderPending() {
     '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr>'+
     '<th>Accession #</th><th>Patient</th><th>Panel</th><th>Status</th><th>Received</th><th>Priority</th><th></th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+// --- Specimen Labels page ---
+// For printing labels away from Order Entry: a student can enter orders at
+// home, then Load the same day slot on campus and print labels here before
+// collecting. One row per tube. By default only tubes still waiting to be
+// collected (Ordered) are listed; "All specimens" allows reprints.
+let lblSearch = '', lblShow = 'ordered';
+const lblSelected = new Set();
+function labelTubes() {
+  const groups = new Map();
+  S.orders.forEach(o=>{
+    if (o.status === 'rejected') return;
+    if (lblShow === 'ordered' && !(o.status === 'ordered' || o.status === 'accessioned')) return;
+    if (o.panelKey === 'UAMicro' && o.parentOrderId) return;   // reflex add-on shares the UA tube's label
+    const key = o.collectionGroupId || o.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  });
+  const q = lblSearch.trim().toLowerCase();
+  return [...groups.entries()].map(([gid, g])=>{
+    const pt = S.patients.find(p=>p.id===g[0].patientId);
+    return { gid, g, o:g[0], pt };
+  }).filter(t=>!q || ((t.pt?t.pt.firstName+' '+t.pt.lastName+' '+t.pt.id:'')+' '+(t.o.accession||'')).toLowerCase().includes(q))
+    .sort((a,b)=>(ptName(a.pt)).localeCompare(ptName(b.pt)) || (a.o.ts||0)-(b.o.ts||0));
+}
+function labelRowsHtml(tubes) {
+  if (!tubes.length) return '<tr><td colspan="7"><div class="empty">'+(lblShow==='ordered'
+    ? 'No tubes waiting to be collected. If you entered orders at home, check the day and click Load.'
+    : 'No specimens found')+'</div></td></tr>';
+  return tubes.map(t=>{
+    const pri = t.o.priority||'Routine';
+    return '<tr>'+
+      '<td><input type="checkbox" '+(lblSelected.has(t.gid)?'checked ':'')+'onchange="toggleLabelSel(\''+t.gid+'\',this.checked)"></td>'+
+      '<td style="font-family:monospace;font-size:10px">'+(t.o.accession||'(assigned when printed)')+'</td>'+
+      '<td><strong>'+ptName(t.pt)+'</strong><br><span style="font-size:10px;color:#666">MRN '+(t.pt?t.pt.id:'?')+'</span></td>'+
+      '<td>'+t.o.tube+'</td>'+
+      '<td style="font-size:11px">'+t.g.map(x=>x.panel).join(' + ')+'</td>'+
+      '<td style="font-size:11px;color:#666">'+(t.o.date||'')+'</td>'+
+      '<td><span class="badge '+(pri==='STAT'?'badge-danger':pri==='Urgent'?'badge-warning':'badge-gray')+'">'+pri+'</span>'+
+      (lblShow==='all'?' <span class="badge '+statusBadge(t.o.status)+'">'+statusLabel(t.o.status)+'</span>':'')+'</td></tr>';
+  }).join('');
+}
+function refreshLabelTable() {
+  const tubes = labelTubes();
+  const visible = new Set(tubes.map(t=>t.gid));
+  [...lblSelected].forEach(g=>{ if(!S.orders.some(o=>(o.collectionGroupId||o.id)===g)) lblSelected.delete(g); });
+  document.getElementById('lblBody').innerHTML = labelRowsHtml(tubes);
+  const all = document.getElementById('lblAll');
+  if (all) all.checked = tubes.length>0 && tubes.every(t=>lblSelected.has(t.gid));
+  const n = [...lblSelected].filter(g=>visible.has(g)).length;
+  const btn = document.getElementById('lblPrintBtn');
+  if (btn) { btn.innerHTML = '<i class="ti ti-printer"></i>Print Selected ('+n+')'; btn.disabled = n===0; }
+}
+function toggleLabelSel(gid, on) { if(on) lblSelected.add(gid); else lblSelected.delete(gid); refreshLabelTable(); }
+function toggleLabelAll(on) { labelTubes().forEach(t=>{ if(on) lblSelected.add(t.gid); else lblSelected.delete(t.gid); }); refreshLabelTable(); }
+function printSelectedLabels() {
+  const visible = new Set(labelTubes().map(t=>t.gid));
+  const ids = [...lblSelected].filter(g=>visible.has(g));
+  if (!ids.length) return;
+  printSpecimenLabels(ids);
+}
+function renderLabels() {
+  document.getElementById('topbar-right').innerHTML='';
+  document.getElementById('content').innerHTML=
+    '<div class="info-box" style="margin-bottom:14px"><i class="ti ti-info-circle"></i> Entered your orders at home? Select the same day at the top and click <strong>Load</strong>, then tick the tubes you are collecting and click <strong>Print Selected</strong>.</div>'+
+    '<div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">'+
+      '<input id="lblSearch" placeholder="Search name, MRN, accession #..." value="'+esc(lblSearch)+'" oninput="lblSearch=this.value;refreshLabelTable()" style="flex:1;min-width:200px">'+
+      '<label style="font-size:11px;color:#666;display:inline-flex;align-items:center;gap:6px">Show '+
+        '<select id="lblShow" onchange="lblShow=this.value;refreshLabelTable()" style="font-size:11px;padding:2px 4px">'+
+        '<option value="ordered"'+(lblShow==='ordered'?' selected':'')+'>Waiting to be collected</option>'+
+        '<option value="all"'+(lblShow==='all'?' selected':'')+'>All specimens (reprint)</option></select></label>'+
+      labelSizeSelect()+
+      '<button class="btn btn-primary" id="lblPrintBtn" onclick="printSelectedLabels()"><i class="ti ti-printer"></i>Print Selected (0)</button>'+
+    '</div>'+
+    '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr>'+
+    '<th style="width:28px"><input type="checkbox" id="lblAll" title="Select all" onchange="toggleLabelAll(this.checked)"></th>'+
+    '<th>Accession #</th><th>Patient</th><th>Tube</th><th>Tests</th><th>Ordered</th><th>Priority</th>'+
+    '</tr></thead><tbody id="lblBody"></tbody></table></div>';
+  refreshLabelTable();
 }
 
 // A short random tag identifying this browser tab for the lifetime of this
@@ -1037,7 +1125,7 @@ function openAddPatient() {
     '<div class="grid2"><div class="field"><label>First Name *</label><input id="pf"></div><div class="field"><label>Last Name *</label><input id="pl"></div></div>'+
     '<div class="grid3"><div class="field"><label>Date of Birth *</label><input id="pdob" type="date"></div>'+
     '<div class="field"><label>Sex / Gender *</label><select id="psex">'+sexOpts+'</select></div>'+
-    '<div class="field"><label>PHN</label><input id="phn" placeholder="101-234-5678"></div></div>'+
+    '<div class="field"><label>PHN (XXXXX-XXXX)</label><input id="phn" placeholder="12345-6789" inputmode="numeric" maxlength="10" oninput="formatPhnInput(this)"></div></div>'+
     '<div class="info-box">An MRN (Medical Record Number) is assigned automatically when you click Register.</div>'+
     '<div class="info-box">For X or Prefer not to say, adult unisex reference ranges are applied.</div>'+
     '<div class="grid2"><div class="field"><label>Ward</label><input id="pward"></div><div class="field"><label>Physician</label><input id="pphy" placeholder="Dr. "></div></div>'+
@@ -1049,11 +1137,13 @@ function openAddPatient() {
       const ln=document.getElementById('pl').value.trim();
       const dob=document.getElementById('pdob').value;
       if(!fn||!ln||!dob){alert('First name, last name, and DOB are required.');return;}
+      const phn=document.getElementById('phn').value.trim();
+      if(phn && !/^\d{5}-\d{4}$/.test(phn)){alert('PHN must be 9 digits in the format XXXXX-XXXX (e.g. 12345-6789), or left blank.');return;}
       S.patients.push({
         id:newPatientId(),
         firstName:fn,lastName:ln,dob,
         sex:document.getElementById('psex').value,
-        healthNum:document.getElementById('phn').value.trim(),
+        healthNum:phn,
         ward:document.getElementById('pward').value.trim(),
         physician:document.getElementById('pphy').value.trim(),
         phone:document.getElementById('pphone').value.trim(),
