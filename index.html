@@ -822,9 +822,10 @@ function updateBatchNavBadge() {
 }
 
 // --- Pending List ---
-// A specimen is "pending" once it has been received, up until it is either
-// rejected or placed into a site batch. It stays pending through result entry
-// and only drops off once verified, rejected, or batched. If pulled back out
+// A specimen is "pending" once it has been received. Rejection is only
+// possible before receipt (Receive Specimen), so rejected specimens never
+// appear here. It stays pending through result entry and only drops off
+// once verified or batched. If pulled back out
 // of a batch, it reappears here automatically (membership is checked live,
 // never stored on the order itself).
 function isOrderBatched(oid) {
@@ -855,13 +856,13 @@ function renderPending() {
         '<button class="btn btn-sm btn-primary" onclick="enterResults(\''+o.id+'\')"><i class="ti ti-edit"></i>Results</button> ':
         '<button class="btn btn-sm btn-primary" onclick="nav(\'verify\')"><i class="ti ti-circle-check"></i>Verify</button> ')+
       '<button class="btn btn-sm" onclick="addToBatch(\''+o.id+'\')"><i class="ti ti-truck"></i>Batch</button></td></tr>';
-  }).join(''):'<tr><td colspan="7"><div class="empty">No pending specimens -- everything received has been verified, batched, or rejected</div></td></tr>';
+  }).join(''):'<tr><td colspan="7"><div class="empty">No pending specimens -- everything received has been verified or batched</div></td></tr>';
   const updateBanner = pendingUpdateAvailable
     ? '<div class="warn-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><span><i class="ti ti-refresh"></i> Newer data is available from another device.</span><button class="btn btn-sm btn-primary" onclick="loadFromServer()">Refresh now</button></div>'
     : '';
   document.getElementById('content').innerHTML=
     updateBanner+
-    '<div class="info-box" style="margin-bottom:14px"><i class="ti ti-info-circle"></i> Specimens appear here once received, and drop off once verified, rejected, or added to a site batch.</div>'+
+    '<div class="info-box" style="margin-bottom:14px"><i class="ti ti-info-circle"></i> Specimens appear here once received, and drop off once verified or added to a site batch. (Rejection happens at Receive Specimen, so rejected specimens never appear here.)</div>'+
     '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr>'+
     '<th>Accession #</th><th>Patient</th><th>Panel</th><th>Status</th><th>Received</th><th>Priority</th><th></th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table></div>';
