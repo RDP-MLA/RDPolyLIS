@@ -967,6 +967,10 @@ let activeLockIds = [];
 // connection -- this is a courtesy check, not an authorization system.
 async function acquireLocks(ids) {
   if (!ids || !ids.length) return true;
+  // Sandbox records are private to this tab and never saved, so nobody else
+  // can open them: no lock is needed, and no day has to be selected (the day
+  // box is hidden in Sandbox Mode and blank on weekends).
+  if (S._sandbox) return true;
   const dayEl = document.getElementById('syncDay');
   const day = dayEl ? dayEl.value : '';
   if (!day) { alert('Please select a day before working with this record.'); return false; }
@@ -2689,13 +2693,19 @@ let _preSandboxState = null;
 function toggleSandbox() { if(S._sandbox) exitSandbox(); else enterSandbox(); }
 
 function enterSandbox() {
-  if(!confirm('Enter Sandbox Mode?\n\nYour current patients, orders, and results will be set aside (not deleted) while you explore. Nothing you do in the sandbox is saved -- it disappears when you exit or refresh the page.')) return;
+  if(!confirm('Enter Sandbox Mode?\n\nYour current patients, orders, results, site batches, and competency checklist will be set aside (not deleted) while you explore. Nothing you do in the sandbox is saved -- it disappears when you exit or refresh the page.')) return;
+  // The competency checklist is set aside too. Otherwise a checklist filled
+  // in during the sandbox would still be there after Exit Sandbox, and the
+  // next Save would send it to the real day slot.
   _preSandboxState = {
     patients: S.patients, orders: S.orders, results: S.results, batches: S.batches,
-    testCounter: S.testCounter
+    testCounter: S.testCounter,
+    checklist: { state: checklistState, student: checklistStudent, date: checklistDate,
+      evaluator: checklistEval, overallComments: checklistOverallComments }
   };
   S.patients=[]; S.orders=[]; S.results=[]; S.batches=[];
   S.testCounter={H:0,O:0,C:0,U:0,T:0,M:0,R:0};
+  checklistState={}; checklistStudent=''; checklistDate=today(); checklistEval=''; checklistOverallComments='';
   S._sandbox=true;
   pendingUpdateAvailable=false;
   nav('dashboard');
@@ -2707,6 +2717,11 @@ function exitSandbox() {
     S.patients=_preSandboxState.patients; S.orders=_preSandboxState.orders;
     S.results=_preSandboxState.results; S.batches=_preSandboxState.batches;
     S.testCounter=_preSandboxState.testCounter;
+    const c=_preSandboxState.checklist;
+    if(c){
+      checklistState=c.state; checklistStudent=c.student; checklistDate=c.date;
+      checklistEval=c.evaluator; checklistOverallComments=c.overallComments;
+    }
   }
   _preSandboxState=null;
   S._sandbox=false;
